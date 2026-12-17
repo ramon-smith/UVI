@@ -69,3 +69,13 @@ App that shows the most recent *measured* UV Index for Auckland (within the last
   1. **Android home-screen widget** (primary). Square, or a resizable rectangle the user picks. The background is the UV category colour as on the NIWA site (green → yellow → orange → red → purple), with the latest reading time and UVI value printed on it.
   2. **Mac menu-bar icon** (nice-to-have). A simple dot or icon in the current UV category colour.
 - User is on macOS.
+
+## Mac menu bar app (built 18 Dec 2026)
+- Native Swift/AppKit, no Xcode needed (Command Line Tools). `Sources/`: `PNGRows.swift` (partial PNG decode), `UVReader.swift` (glyph reading, categories), `Fetcher.swift` (304 / Range / full-file fallback), `App.swift` (menu bar).
+- `./build.sh` builds `build/UVI.app`; `./build.sh install` copies it to /Applications and starts it; `./build.sh check [pngs]` runs the test tool (no args: all five sites live). `UVI --badges out.png` draws the menu bar badges to a picture.
+- Menu bar: sun + value on a pill in the category colour; grey if over an hour old, "–" no reading, "?" unreadable. Menu: reading time, site picker, Refresh Now, Open NIWA Chart, Launch at Login, data used today.
+- Checks every 10 min (timer tolerance 60 s) from 07:00 to 20:00 NZ time, and on wake. Unchanged = 304, 0 bytes; changed = ~5.7 KB range.
+- Uses webstatic.niwa.co.nz directly (niwa.co.nz/static/... redirects there).
+- Unreadable glyphs and the full chart are saved to `~/Library/Application Support/UVI/unknown/` for adding templates (e.g. the missing 6).
+- Reader rules found in testing: an unknown glyph 1–6 px before the value is a digit (misread → "?"), `=` is ~12 px away; an image with no digits = no reading (the title's descenders reach row 24).
+- Verified on 17 Dec images: Leigh 1.8, Christchurch 3.3, Lauder 4.0, Invercargill 3.5, Paraparaumu no reading; both whole file and range only.
