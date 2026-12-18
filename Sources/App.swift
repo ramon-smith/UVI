@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 lastError = nil
                 count(bytes: bytes)
                 latest[site] = (result, lastModified)
+                logUpdate(site: site, result: result, lastModified: lastModified)
                 if case .unreadable(_, let glyphs) = result { await saveForLabelling(site: site, glyphs: glyphs) }
             case .failed(let why):
                 lastError = why
@@ -279,6 +280,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func summary() -> String {
         if case .reading(let r) = result { return "UV Index \(r.value) (\(r.category.rawValue)), \(Self.when(r.measuredAt)), \(Self.name(site))" }
         return "UV Index – \(Self.name(site))"
+    }
+
+    // MARK: - Update log
+
+    /// Appends a line to updates.csv each time NIWA's image has changed, to learn how often it updates.
+    private func logUpdate(site: String, result: ReadResult, lastModified: String?) {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("UVI", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("updates.csv")
+        let f = DateFormatter()
+        f.timeZone = Calendar.nz.timeZone
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let http = DateFormatter()
+        http.locale = Locale(identifier: "en_US_POSIX")
+        http.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        let changed = lastModified.flatMap(http.date(from:)).map(f.string(from:)) ?? ""
+        let reading: String
+        switch result {
+        case .reading(let r): reading = "\(f.string(from: r.measuredAt)),\(r.value)"
+        case .noReading: reading = ",no reading"
+        case .unreadable(let why, _): reading = ",unreadable: \(why.replacingOccurrences(of: ",", with: ";"))"
+        }
+        let line = "\(f.string(from: Date())),\(site),\(changed),\(reading)\n"
+        if !FileManager.default.fileExists(atPath: file.path) {
+            try? "checked (NZ),site,image changed (NZ),reading time (NZ),value\n".write(to: file, atomically: true, encoding: .utf8)
+        }
+        if let h = try? FileHandle(forWritingTo: file) {
+            h.seekToEndOfFile()
+            h.write(Data(line.utf8))
+            try? h.close()
+        }
     }
 
     // MARK: - Unknown glyphs

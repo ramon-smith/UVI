@@ -79,3 +79,9 @@ App that shows the most recent *measured* UV Index for Auckland (within the last
 - Unreadable glyphs and the full chart are saved to `~/Library/Application Support/UVI/unknown/` for adding templates (e.g. the missing 6).
 - Reader rules found in testing: an unknown glyph 1–6 px before the value is a digit (misread → "?"), `=` is ~12 px away; an image with no digits = no reading (the title's descenders reach row 24).
 - Verified on 17 Dec images: Leigh 1.8, Christchurch 3.3, Lauder 4.0, Invercargill 3.5, Paraparaumu no reading; both whole file and range only.
+
+## 18 Dec 2026 afternoon
+- Updates seen: 17 Dec 18:05, 18 Dec 12:05, 18 Dec 15:05 (NZDT); each image shows a reading ~35 min older (Invercargill's can be 30 min older again). Checked every 5 min 13:12–14:12: no change. Not a cache (served straight from Azure blob storage, cf-cache-status DYNAMIC).
+- The app now appends every image change to `~/Library/Application Support/UVI/updates.csv` (checked, site, image changed, reading time, value) to learn the update interval.
+- Templates: "6" added (Lauder 6.3), and a second "8" (Leigh's red 8.1, which scored 3 better than 8). 3 vs 8 is now always decided by the upper-left stroke when both score within accept + margin.
+- NIWA DataHub: no product for the five-site UVI series found; access is by account/order. Ask NIWA (https://data.niwa.co.nz/pages/contact).

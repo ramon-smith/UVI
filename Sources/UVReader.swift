@@ -108,7 +108,7 @@ struct GlyphReader {
             return .unreadable("time \(timeText)")
         }
 
-        // An unknown glyph right against the value (a digit without a template, like 6) means a
+        // An unknown glyph right against the value (a digit without a template) means a
         // misread: digits are 1–4 px apart, while '=' is a space away (~12 px).
         if let first = valueGlyphs.first, first > 0, labels[first - 1] == nil,
            runs[first].lowerBound - runs[first - 1].upperBound <= Self.digitGap {
@@ -160,13 +160,15 @@ struct GlyphReader {
         }
         best.sort { $0.d < $1.d }
         guard let top = best.first, top.d <= Self.accept else { return nil }
+        // 3 and 8 differ only by the 8's upper-left stroke, which template scores can underweight
+        // (a red 8.1 scored 3 better than 8): whenever both are acceptable, the stroke decides.
+        if best.count > 1, Set([top.label, best[1].label]) == ["3", "8"], best[1].d <= Self.accept + Self.margin {
+            let left = (4...6).map { r in glyph[r].prefix(3).max() ?? 0 }.max() ?? 0
+            return left > 0.5 ? "8" : "3"
+        }
         guard best.count > 1, best[1].d - top.d < Self.margin else { return top.label }
         // Too close to call. The known close pairs have a tie-break; anything else stays unknown.
         switch Set([top.label, best[1].label]) {
-        case ["3", "8"]:
-            // 8 has a left stroke in its upper half (glyph rows ~4–6); 3 doesn't.
-            let left = (4...6).map { r in glyph[r].prefix(3).max() ?? 0 }.max() ?? 0
-            return left > 0.5 ? "8" : "3"
         case [".", ":"]:
             // A colon has a dot up top; a full stop doesn't.
             let top = glyph[0..<6].flatMap { $0 }.max() ?? 0
